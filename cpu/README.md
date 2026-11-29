@@ -12,4 +12,6 @@ clang++ -std=c++17 -O3 cpu/main.cpp -o /tmp/sph
 
 For the Metal comparison, start the 96 particles at the coordinates in [first-step.csv](first-step.csv) with zero velocity. Compare density before the update and position and velocity after one step. The constants and update order are in [sph.hpp](sph.hpp). Run `/tmp/sph reference` to print the CPU values again.
 
-On an Apple M4 with 3,456 particles, the grid took 0.88 ms per step and the baseline took 37.62 ms. [Timings](benchmark.csv) · [Plot](benchmark.svg)
+At 3,456 particles on an Apple M4, one step took 32.63 ms with CPU all-pairs, 0.76 ms with the CPU grid, and 0.32 ms with the Metal grid. [Comparison data](../metal/comparison.csv)
+
+![Time per step for all three solvers](benchmark.svg)
