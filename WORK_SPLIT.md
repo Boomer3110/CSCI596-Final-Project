@@ -1,19 +1,7 @@
-# CSCI 596 fluid simulator work split
+# Work split
 
-We’ll build a 2D dam-break demo using Smoothed Particle Hydrodynamics (SPH) and measure how much a uniform grid and Apple Metal each improve simulation speed. [Team repository](https://github.com/Boomer3110/CSCI596-Final-Project)
+**Riya — simulation and benchmarks.** I wrote the two C++ solvers and the Metal solver. I checked the first Metal step against the CPU results, then timed all three versions on the same Mac and plotted how the runtime changed as we added particles. I’ll cover the fluid model and explain the [timing graph](cpu/benchmark.svg) in the write-up.
 
-| Deliverable | Riya | Partner (Boomer3110) |
-| --- | --- | --- |
-| First working version | Build the CPU solver with all-pairs neighbor search. Compute density, pressure, viscosity and gravity, advance the particles one timestep, and handle wall collisions. | Set up the Mac app and Metal particle renderer. Start with a fixed array of particle positions so the viewer can progress while Riya builds the solver. Add pause and reset. |
-| Optimization | Add uniform-grid neighbor search to the CPU solver. Check that it finds the same neighbors as the all-pairs version, including particles on opposite sides of a cell boundary. | Implement the grid-based SPH solver with Metal compute kernels. Connect its output to the same viewer and add a way to switch solvers. |
-| Evidence and write-up | Build the benchmark runner, plot milliseconds per step and speedup against particle count, and write the physics and results sections. | Collect Metal timings on the same Mac, record the hardware and build settings, capture the demo, and write the GPU methods and run instructions. |
+**Boomer3110 — interactive demo.** Hook the Metal solver up to a Mac window so we can watch the water fall and spread across the tank. Add pause, resume, and reset. Once it runs, record a short clip and add instructions for launching the demo.
 
-## First handoff
-
-Agree on particle positions and velocities, smoothing radius, timestep and box dimensions. Riya shares a small starting scene and its expected densities and positions after one CPU step. Boomer3110 uses that scene to check the Metal output within an agreed floating-point tolerance before running larger cases.
-
-## Shared milestones
-
-- **For the one-minute presentation on Nov 30 or Dec 2:** Show the preliminary repo. Riya explains the fluid problem and why neighbor search gets expensive. Boomer3110 explains the grid and Metal approach and what the team expects to measure.
-- **For the final comparison:** Run all three solvers on the same Mac with identical initial conditions and particle counts. Time completed simulation steps with rendering disabled. Compare CPU all-pairs with CPU grid to measure the grid benefit, then CPU grid with Metal grid to measure the GPU benefit. Report interactive FPS separately.
-- **By Dec 11:** Test the README instructions from a fresh clone, include the demo and plots, and record each person's actual contributions. Each partner submits the same repository URL individually on Brightspace.
+**Together.** For the one-minute presentation, we’ll show the graph and play the demo if it’s ready. Before December 11, we’ll test the run instructions from a fresh clone. We each submit the same repo link on Brightspace.
