@@ -1,7 +1,7 @@
 # Fluid Lab
 
 An interactive 2D dam-break simulation for CSCI 596, with matching CPU all-pairs,
-CPU grid, and Metal GPU grid implementations of a weakly compressible SPH model.
+CPU grid, and Metal GPU grid implementations of a SPH model.
 
 ![Dam break switching from particle view to surface view](media/dam-break.gif)
 
