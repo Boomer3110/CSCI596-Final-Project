@@ -1,56 +1,58 @@
-"""Plot all three solvers from the same Apple M4 comparison run."""
+"""Plot the current three-solver comparison using only the Python standard library."""
 import csv
-from math import log10
+import html
+import json
+from math import ceil, floor, log10
 from pathlib import Path
-
-from reportlab.graphics import renderSVG
-from reportlab.graphics.shapes import Circle, Drawing, Line, PolyLine, Rect, String
-
-from reportlab.lib.colors import HexColor
 
 root = Path(__file__).resolve().parent
 with (root.parent / "metal/comparison.csv").open() as source:
     rows = list(csv.DictReader(source))
-
-colors = ["#255487", "#ae4c13", "#007669"]
-series = [
-    ("CPU all-pairs", "cpu_all_pairs_ms"),
-    ("CPU grid", "cpu_grid_ms"),
-    ("Metal grid", "metal_grid_ms"),
-]
-
-chart = Drawing(680, 330)
-chart.add(Rect(0, 0, 680, 330, fillColor=HexColor("#ffffff"), strokeColor=None))
-
-
-def label(x, y, value, size=12, anchor="start", bold=False):
-    chart.add(String(x, y, value, fontName="Helvetica-Bold" if bold else "Helvetica",
-                     fontSize=size, textAnchor=anchor))
-
-
-def height(ms):
-    return 64 + (log10(ms) + 2) * 53
-
-
-def position(n):
-    return 76 + (n - 96) * 492 / (3456 - 96)
-
-
-label(76, 302, "Time per step (ms)", 15)
-for tick in (0.01, 0.1, 1, 10, 100):
-    y = height(tick)
-    chart.add(Line(76, y, 568, y, strokeColor=HexColor("#d8dce1")))
-    label(66, y - 4, str(tick), anchor="end")
+series = [("CPU all-pairs", "cpu_all_pairs_ms", "#255487"),
+          ("CPU grid", "cpu_grid_ms", "#ae4c13"),
+          ("Metal grid", "metal_grid_ms", "#007669")]
+values = [float(row[column]) for row in rows for _, column, _ in series]
+low, high = floor(log10(min(values))), ceil(log10(max(values)))
+if low == high:
+    high += 1
+minimum, maximum = min(int(row["particles"]) for row in rows), max(int(row["particles"]) for row in rows)
+parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360">',
+         '<rect width="760" height="360" fill="white"/>',
+         '<g font-family="Helvetica,Arial,sans-serif" fill="#26333b">']
+def text(x, y, value, size=12, anchor="start", color=None):
+    fill = f' fill="{color}"' if color else ""
+    parts.append(f'<text x="{x:.2f}" y="{y:.2f}" font-size="{size}" text-anchor="{anchor}"{fill}>{html.escape(str(value))}</text>')
+def px(n):
+    return 76 + (n-minimum)*492/max(1, maximum-minimum)
+def py(ms):
+    return 288 - (log10(ms)-low)*220/(high-low)
+text(76, 28, "Time per integration step (ms)", 15)
+metadata = root.parent / "metal/benchmark-run.json"
+if metadata.exists():
+    run = json.loads(metadata.read_text())
+    text(76, 48, f"{run['device']} · median of five trials · rendering off", 11)
+for exponent in range(low, high+1):
+    value = 10**exponent
+    y = py(value)
+    parts.append(f'<line x1="76" y1="{y:.2f}" x2="568" y2="{y:.2f}" stroke="#d8dce1"/>')
+    text(66, y+4, f"{value:g}", anchor="end")
 for row in rows:
-    n = int(row["particles"])
-    label(position(n), 45, f"{n:,}", 11, "middle")
-label(322, 19, "Particles", anchor="middle")
-
-for index, (name, column) in enumerate(series):
-    color = HexColor(colors[index])
-    points = [(position(int(row["particles"])), height(float(row[column]))) for row in rows]
-    chart.add(PolyLine(points, strokeColor=color, strokeWidth=2, fillColor=None))
-    for px, py in points:
-        chart.add(Circle(px, py, 3.4, fillColor=color, strokeColor=None))
-    label(points[-1][0]+10, points[-1][1]-4, name)
-renderSVG.drawToFile(chart, str(root / "benchmark.svg"))
+    text(px(int(row["particles"])), 312, f"{int(row['particles']):,}", 11, "middle")
+text(322, 340, "Particles", anchor="middle")
+labels = []
+for name, column, color in series:
+    points = [(px(int(row["particles"])), py(float(row[column]))) for row in rows]
+    coordinates = " ".join(f"{x:.2f},{y:.2f}" for x, y in points)
+    parts.append(f'<polyline points="{coordinates}" fill="none" stroke="{color}" stroke-width="2"/>')
+    for x, y in points:
+        parts.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="3.4" fill="{color}"/>')
+    labels.append([points[-1][1], name, color])
+# Keep direct labels readable when CPU grid and Metal timings are close.
+labels.sort()
+last_y = -100
+for y, name, color in labels:
+    adjusted = max(y+4, last_y+17)
+    text(580, adjusted, name, color=color)
+    last_y = adjusted
+parts.extend(["</g>", "</svg>"])
+(root / "benchmark.svg").write_text("\n".join(parts) + "\n")

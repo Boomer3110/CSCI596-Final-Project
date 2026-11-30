@@ -1,0 +1,21 @@
+{
+  "captured_at_utc": "2026-11-30T07:11:51.865745+00:00",
+  "device": "Apple M4 Pro",
+  "system": "Darwin",
+  "release": "25.5.0",
+  "architecture": "arm64",
+  "model": "2D WCSPH, Wendland C2, mirrored free-slip walls",
+  "trials": 5,
+  "warmup_steps": 3,
+  "timed_steps": 10,
+  "statistic": "median trial mean time per integration step",
+  "rendering": false,
+  "gpu_wait_after_each_step": true,
+  "sources_sha256": {
+    "cpu/sph.hpp": "171d580b446a24dbefba25f900a0834a4053c5026b403cd4667de51c6b82c5ea",
+    "cpu/main.cpp": "d2af3a2be06d2d8aa4b25560574fe492ea0ae5b2fafa7a942c6abaec0e3bcc30",
+    "metal/solver.metal": "bbf409cf0a8f876f06aa3571b51a4dfa39af23443fed44bf69f08c7a5a4d13b9",
+    "metal/Solver.swift": "40eed5637364b8635b13b7c049a1bfb4c78a089f03b6859b8a42ab10d155a297",
+    "metal/main.swift": "28a5ac5c6d105b6ba222510aca2b426a0cd5bbeae7b8367afa6e284dcb31e213"
+  }
+}

@@ -1,17 +1,31 @@
-# CPU fluid solver
+# CPU fluid solvers
 
-Both C++ solvers run the same 2D dam break. The baseline checks every particle for neighbors. The grid version searches the surrounding cells.
+Both C++ solvers run the same 2D weakly compressible SPH model. The baseline
+checks every particle for neighbors; the grid version visits surrounding cells.
 
-Run from the repo root:
+From the repository root:
 
 ```sh
 clang++ -std=c++17 -O3 cpu/main.cpp -o /tmp/sph
 /tmp/sph check
+/tmp/sph reference
 /tmp/sph benchmark
 ```
 
-For the Metal comparison, start the 96 particles at the coordinates in [first-step.csv](first-step.csv) with zero velocity. Compare density before the update and position and velocity after one step. The constants and update order are in [sph.hpp](sph.hpp). Run `/tmp/sph reference` to print the CPU values again.
+The model includes a Wendland C2 kernel, calibrated mass, symmetric pair forces,
+mirrored free-slip wall/corner support, hydrostatic wall pressure, low-restitution
+collisions, and a velocity-dependent stable time step. See [PHYSICS.md](../PHYSICS.md)
+for equations and validation. `check` includes neighbor/trajectory agreement,
+kernel tests, wall density, analytic free fall, collision energy, conservation,
+dissipative viscosity, CFL response, and hydrostatic settling.
 
-At 3,456 particles on an Apple M4, one step took 32.63 ms with CPU all-pairs, 0.76 ms with the CPU grid, and 0.32 ms with the Metal grid. [Comparison data](../metal/comparison.csv)
+[first-step.csv](first-step.csv) is regenerated from `reference`. It records
+initial coordinates, density before the update, and position/velocity after it.
+The Metal checker uses this fixture; both runners now start particles on cell
+centers. The old fixed 0.001-second reference is superseded by the stable step.
+
+Run `./scripts/benchmark.sh` to refresh all CPU/GPU timings and the graph on the
+same Mac. Hardware and source hashes are in [benchmark-run.json](../metal/benchmark-run.json).
+Times are per integration step, not per simulated second or rendered frame.
 
 ![Time per step for all three solvers](benchmark.svg)
