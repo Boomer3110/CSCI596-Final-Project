@@ -44,6 +44,8 @@ Time stops while paused or minimized.
 | Pool splash | A circular body of water falls into a shallow pool. |
 | Sloshing tank | Gentle side-to-side forcing keeps the water moving. |
 
+![Wave collision: two water columns collapse and meet in the middle](media/wave-collision.gif)
+
 Changing scenes restarts simulated time and clears the old foam. Pause state,
 playback speed, resolution, render style, and loop preference are preserved.
 Replay and looping restart the selected scene. Each scene has the same particle
