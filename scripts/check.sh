@@ -23,6 +23,11 @@ for SCALE in 1 4; do
         python3 "$ROOT/scripts/compare-trajectory.py" "$TMP/cpu.csv" "$TMP/gpu.csv"
     done
 done
+for VISCOSITY in 0.0001 0.05 0.1; do
+    "$TMP/sph" snapshot 100 2 "$VISCOSITY" > "$TMP/cpu.csv"
+    "$GPU" snapshot 100 2 "$VISCOSITY" > "$TMP/gpu.csv"
+    python3 "$ROOT/scripts/compare-trajectory.py" "$TMP/cpu.csv" "$TMP/gpu.csv"
+done
 "$GPU" check
 if [[ "${1:-}" == "--demo" ]]; then
     "$GPU" smoke-test "$ROOT/.build/demo-preview.png"

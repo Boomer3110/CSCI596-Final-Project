@@ -344,9 +344,15 @@ final class DemoSmokeTest {
             pausedSteps = demo.simulationSteps
         case 1:
             require(demo.simulationSteps == pausedSteps, "Time advanced while paused")
+            demo.viscositySlider.doubleValue = -2
+            demo.viscositySlider.sendAction(demo.viscositySlider.action, to: demo.viscositySlider.target)
+            require(abs(demo.scene.viscosity-0.01)<0.000001, "Viscosity slider failed")
             demo.resetButton.performClick(nil)
         case 2:
             require(demo.paused && demo.simulationSteps == 0, "Reset did not preserve pause and zero time")
+            require(abs(demo.scene.viscosity-0.01)<0.000001, "Replay lost viscosity")
+            demo.viscositySlider.doubleValue = -3
+            demo.changeViscosity()
             let values = demo.scene.particles.contents().assumingMemoryBound(to: SIMD4<Float>.self)
             require(demo.scene.initial.indices.allSatisfy { values[$0] == demo.scene.initial[$0] },
                     "Window reset did not restore particle state")

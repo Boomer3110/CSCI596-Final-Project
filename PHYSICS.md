@@ -42,7 +42,7 @@ linear momentum in the absence of gravity and walls.
 
 ## Viscosity and gravity
 
-The effective kinematic viscosity is `ν = 0.001` in model units. A symmetric,
+The effective kinematic viscosity defaults to `ν = 0.001` in model units. The viewer supports values from 0.0001 to 0.1. A symmetric,
 regularized Laplacian applies the positive diffusion coefficient:
 
 `Dᵢⱼ = −4 ν m r² G(r) / ((ρᵢ + ρⱼ)(r² + 0.01 H²))`

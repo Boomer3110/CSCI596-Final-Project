@@ -44,6 +44,7 @@ final class Scene {
     var spacing: Float
     private(set) var timeStep: Float
     let maximumTimeStep: Float
+    var viscosity: Float = 0.001
     var gravity = SIMD2<Float>(0,-9.81)
     let maximumSpeed: MTLBuffer
     let initialMaximumSpeed: Float
@@ -80,9 +81,9 @@ final class Scene {
         state = buffer(values.count*8)
     }
 
-    static func stableStep(_ spacing: Float,_ speed: Float = 0) -> Float {
+    static func stableStep(_ spacing: Float,_ speed: Float = 0, viscosity: Float = 0.001) -> Float {
         let h = 2.5*spacing
-        return min(0.0005,0.2*h/(40+max(12,speed+2)),0.125*h*h/0.001)
+        return min(0.0005,0.2*h/(40+max(12,speed+2)),0.125*h*h/viscosity)
     }
 
     // Read a four-byte aggregate after completion, never the particle buffer.
@@ -90,14 +91,14 @@ final class Scene {
     func prepareTimeStep() throws {
         let speed = maximumSpeed.contents().load(as: Float.self)
         guard speed.isFinite else { throw Failure("Non-finite particle velocity") }
-        timeStep = min(maximumTimeStep,Scene.stableStep(spacing,speed))
+        timeStep = min(maximumTimeStep,Scene.stableStep(spacing,speed,viscosity: viscosity))
         clearSpeedOnNextStep = true
     }
 
     // Call only after any outstanding GPU work using this scene has finished.
     func reset() {
         maximumSpeed.contents().storeBytes(of: initialMaximumSpeed,as: Float.self)
-        timeStep = min(maximumTimeStep,Scene.stableStep(spacing,initialMaximumSpeed))
+        timeStep = min(maximumTimeStep,Scene.stableStep(spacing,initialMaximumSpeed,viscosity: viscosity))
         clearSpeedOnNextStep = true
         initial.withUnsafeBytes { bytes in
             particles.contents().copyMemory(from: bytes.baseAddress!, byteCount: bytes.count)
@@ -127,6 +128,7 @@ final class Scene {
             encoder.setBytes(&dt, length: 4, index: 7)
             encoder.setBytes(&gravity, length: 8, index: 8)
             encoder.setBuffer(maximumSpeed,offset: 0,index: 9)
+            encoder.setBytes(&viscosity,length: 4,index: 10)
             encoder.dispatchThreads(MTLSize(width: initial.count,height: 1,depth: 1),
                 threadsPerThreadgroup: MTLSize(width: pipeline.threadExecutionWidth,height: 1,depth: 1))
             encoder.endEncoding()

@@ -24,11 +24,14 @@ do {
     case "check":
         try checkSolver(gpu)
     case "snapshot":
-        guard CommandLine.arguments.count == 4,
+        let value = CommandLine.arguments.count == 5 ? Float(CommandLine.arguments[4]) : 0.001
+        guard (4...5).contains(CommandLine.arguments.count), let viscosity = value,
+              (0.0001...0.1).contains(viscosity),
               let steps = Int(CommandLine.arguments[2]), (0...100_000).contains(steps),
               let scale = Int(CommandLine.arguments[3]), (1...6).contains(scale)
-        else { throw Failure("Usage: FluidDemo snapshot STEPS(0...100000) SCALE(1...6)") }
+        else { throw Failure("Usage: FluidDemo snapshot STEPS(0...100000) SCALE(1...6) [VISCOSITY 0.0001...0.1]") }
         let scene = Scene(gpu, scale: scale)
+        scene.viscosity = viscosity
         for _ in 0..<steps { try scene.step() }
         print("id,x,y,vx,vy")
         let values = scene.particles.contents().assumingMemoryBound(to: SIMD4<Float>.self)

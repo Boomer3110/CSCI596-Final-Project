@@ -143,9 +143,16 @@ double milliseconds(int refinement, Search search) {
 int main(int argc, char** argv) {
     std::string mode = argc >= 2 ? argv[1] : "";
     if (mode == "snapshot") {
+        float viscosity = default_viscosity;
         int steps = -1, scale = 0;
         try {
-            if (argc != 4) throw std::invalid_argument("arguments");
+            if (argc != 4 && argc != 5) throw std::invalid_argument("arguments");
+            if (argc == 5) {
+                size_t used = 0;
+                viscosity = std::stof(argv[4], &used);
+                if (used != std::string(argv[4]).size() || !(viscosity >= 0.0001f && viscosity <= 0.1f))
+                    throw std::invalid_argument("viscosity");
+            }
             size_t usedSteps = 0, usedScale = 0;
             steps = std::stoi(argv[2], &usedSteps);
             scale = std::stoi(argv[3], &usedScale);
@@ -153,10 +160,11 @@ int main(int argc, char** argv) {
                 || steps < 0 || steps > 100000 || scale < 1 || scale > 6)
                 throw std::invalid_argument("range");
         } catch (const std::exception&) {
-            std::cerr << "Usage: sph snapshot STEPS(0...100000) SCALE(1...6)\n";
+            std::cerr << "Usage: sph snapshot STEPS(0...100000) SCALE(1...6) [VISCOSITY 0.0001...0.1]\n";
             return 1;
         }
         auto scene = dam_break(scale);
+        scene.viscosity = viscosity;
         for (int t = 0; t < steps; ++t) step(scene, Search::grid);
         std::cout << "id,x,y,vx,vy\n" << std::setprecision(9);
         for (size_t i = 0; i < scene.particles.size(); ++i) {

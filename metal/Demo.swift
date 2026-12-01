@@ -16,6 +16,8 @@ final class DemoController: NSObject, NSApplicationDelegate, MTKViewDelegate {
     var scenario: DemoScenario
     var pendingScenario: DemoScenario?
     var refinement = 6
+    let viscositySlider = NSSlider(value: -3, minValue: -4, maxValue: -1, target: nil, action: nil)
+    let viscosityLabel = text("Viscosity  0.001", size: 12, color: 0xD9E5EC)
     let counts = NSPopUpButton(frame: .zero, pullsDown: false)
     let renderMode = NSSegmentedControl(labels: ["Surface", "Particles"], trackingMode: .selectOne, target: nil, action: nil)
     let speed = NSSegmentedControl(labels: ["¼×", "½×", "1×"], trackingMode: .selectOne, target: nil, action: nil)
@@ -105,6 +107,12 @@ final class DemoController: NSObject, NSApplicationDelegate, MTKViewDelegate {
         experiment.spacing = 8
         let identity = column([name,experiment],spacing: 7)
         clockLabel.font = .monospacedDigitSystemFont(ofSize: 13,weight: .medium)
+        viscositySlider.target = self
+        viscositySlider.action = #selector(changeViscosity)
+        viscositySlider.isContinuous = true
+        viscositySlider.setAccessibilityLabel("Viscosity")
+        viscositySlider.widthAnchor.constraint(equalToConstant: 160).isActive = true
+        let viscosityControl = column([viscosityLabel,viscositySlider],spacing: 3)
         let reading = NSStackView(views: [status,clockLabel])
         reading.spacing = 18
         let telemetry = column([reading,detailLabel],spacing: 8)
@@ -153,11 +161,13 @@ final class DemoController: NSObject, NSApplicationDelegate, MTKViewDelegate {
         controls.translatesAutoresizingMaskIntoConstraints = false
         dock.addSubview(controls)
         let instruction = text("DRAG TO STIR    ·    SPACE TO PAUSE    ·    ⌘R TO REPLAY",size: 9,weight: .medium,color: 0x61798E)
-        for child in [identity,telemetry,view!,timeline,dock,instruction] {
+        for child in [identity,viscosityControl,telemetry,view!,timeline,dock,instruction] {
             child.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(child)
         }
         NSLayoutConstraint.activate([
+            viscosityControl.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            viscosityControl.centerYAnchor.constraint(equalTo: identity.centerYAnchor),
             identity.topAnchor.constraint(equalTo: root.topAnchor,constant: 48),
             identity.leadingAnchor.constraint(equalTo: root.leadingAnchor,constant: 36),
             telemetry.topAnchor.constraint(equalTo: root.topAnchor,constant: 53),
@@ -226,6 +236,10 @@ final class DemoController: NSObject, NSApplicationDelegate, MTKViewDelegate {
         scenarioPicker.selectItem(at: sender.tag)
         changeScenario()
     }
+    @objc func changeViscosity() {
+        scene.viscosity = pow(10,viscositySlider.floatValue)
+        viscosityLabel.stringValue = String(format: "Viscosity  %.4g", scene.viscosity)
+    }
     @objc func changeCount() { pendingScale = [2,3,4,6][counts.indexOfSelectedItem] }
     @objc func changeRenderMode() { resetOptics = true }
     @objc func changeLoop() {}
@@ -260,6 +274,7 @@ final class DemoController: NSObject, NSApplicationDelegate, MTKViewDelegate {
             refinement = pendingScale ?? refinement
             scenario = pendingScenario ?? scenario
             scene = scenario.makeScene(gpu,scale: refinement)
+            changeViscosity()
             pendingScale = nil; pendingScenario = nil; pendingReset = true
             pointer = nil
             window.title = "Fluid Lab — \(scenario.title)"

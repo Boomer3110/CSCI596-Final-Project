@@ -4,7 +4,6 @@ using namespace metal;
 constant float2 bounds(1.6f,1.0f);
 constant float restDensity = 1000;
 constant float soundSpeed = 40;
-constant float viscosity = 0.001;
 constant float shockViscosity = 0.03;
 constant float restitution = 0.05;
 constant float latticeNormalization = 1.0137760599860612;
@@ -40,6 +39,7 @@ kernel void solve(device const float4 *p [[buffer(0)]],
                   constant float &timeStep [[buffer(7)]],
                   constant float2 &gravity [[buffer(8)]],
                   device atomic_uint *maximumSpeed [[buffer(9)]],
+                  constant float &viscosity [[buffer(10)]],
                   uint i [[thread_position_in_grid]]) {
     float h = 2.5f*spacing,h2 = h*h;
     float mass = restDensity*spacing*spacing/latticeNormalization;

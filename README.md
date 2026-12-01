@@ -24,6 +24,7 @@ contains its shaders and can be moved elsewhere on the same Mac after building.
 - **¼× / ½× / 1×**: playback rate. **¼× is the default** so impacts are easier
   to follow. Four real seconds target one simulated second at quarter speed.
 - **Surface / Particles**: switch visualization.
+- **Viscosity**: move the slider to change how quickly neighboring particles smooth out velocity differences. Try 0.001 and 0.05, pressing Replay after each change to compare the same starting scene. The setting carries across scenes and particle counts.
 - **Particle count**: 384, 864, 1,536, or 3,456; resets the scene.
 - **Drag inside the tank**: stir the water with a bounded velocity brush.
 - **Loop**: restart after six simulated seconds; enabled by default.
@@ -50,6 +51,12 @@ Changing scenes restarts simulated time and clears the old foam. Pause state,
 playback speed, resolution, render style, and loop preference are preserved.
 Replay and looping restart the selected scene. Each scene has the same particle
 count at a given resolution.
+
+## Viscosity comparison
+
+The same dam break at two viscosities, shown on the same simulation clock. The thicker setting damps differences in velocity more strongly.
+
+![Dam break at viscosities 0.001 and 0.05](media/viscosity.gif)
 
 ## Physics
 
@@ -148,6 +155,8 @@ clang++ -std=c++17 -O3 cpu/main.cpp -o /tmp/sph
 /tmp/sph benchmark
 /tmp/sph snapshot 100 4
 ```
+
+Both CPU and GPU accept `snapshot STEPS SCALE [VISCOSITY]` with values from 0.0001 to 0.1 (default 0.001).
 
 `snapshot STEPS SCALE` prints state after a number of integration steps;
 refinement scales 1–6 are supported. `preview MILLISECONDS OUTPUT.png [SCENARIO]` opens the

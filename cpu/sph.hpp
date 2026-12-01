@@ -10,7 +10,7 @@ struct Particle { Vec position{}, velocity{}; };
 enum class Search { all_pairs, grid };
 constexpr float rest_density = 1000.f;
 constexpr float sound_speed = 40.f;
-constexpr float viscosity = 0.001f;
+constexpr float default_viscosity = 0.001f;
 constexpr float shock_viscosity = 0.03f;
 constexpr float restitution = 0.05f;
 constexpr float lattice_normalization = 1.0137760599860612f;
@@ -18,7 +18,7 @@ constexpr float pi = 3.14159265358979323846f;
 
 // Acoustic CFL bound plus a diffusion bound. The speed budget leaves room for
 // impact acceleration; faster externally supplied velocities reduce dt further.
-inline float stable_step(float spacing, float maximum_speed = 0) {
+inline float stable_step(float spacing, float maximum_speed = 0, float viscosity = default_viscosity) {
     float h = 2.5f*spacing;
     return std::min({0.0005f, 0.2f*h/(sound_speed+std::max(12.f, maximum_speed+2)),
                      0.125f*h*h/viscosity});
@@ -38,13 +38,14 @@ struct Scene {
     std::vector<Particle> particles;
     Vec gravity{0,-9.81f};
     float maximum_step = 0.0005f;
+    float viscosity = default_viscosity;
 };
 
 inline float time_step(const Scene& scene) {
     float speed = 0;
     for (auto p : scene.particles)
         speed = std::max(speed,std::sqrt(p.velocity[0]*p.velocity[0]+p.velocity[1]*p.velocity[1]));
-    return std::min(scene.maximum_step,stable_step(scene.spacing,speed));
+    return std::min(scene.maximum_step,stable_step(scene.spacing,speed,scene.viscosity));
 }
 
 // Reflections complete kernel support at each planar wall, including the
@@ -161,7 +162,7 @@ inline std::vector<float> step(Scene& scene, Search search) {
                 float artificial = approach<0 ? -shock_viscosity*sound_speed*h*approach/
                     ((0.5f*(rho[i]+rho[j]))*(r2+0.01f*h2)) : 0;
                 float pair = -mass*(pressure[i]/(rho[i]*rho[i])+pj/(rho[j]*rho[j])+artificial);
-                float diffusion = -4*viscosity*mass*r2*gradient/
+                float diffusion = -4*scene.viscosity*mass*r2*gradient/
                     ((rho[i]+rho[j])*(r2+0.01f*h2));
                 for (int k=0; k<2; ++k)
                     acceleration[k] += pair*gradient*d[k]+diffusion*(sample.velocity[k]-particles[i].velocity[k]);
