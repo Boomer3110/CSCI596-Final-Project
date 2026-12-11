@@ -1,9 +1,20 @@
 # Fluid Lab
 
-An interactive 2D dam-break simulation for CSCI 596, with matching CPU all-pairs,
-CPU grid, and Metal GPU grid implementations of a SPH model.
+CSCI 596 final project by **Riya Duddalwar and Jaitra Venkiteela**.
+
+How much time does a spatial grid save on each step of a dam-break simulation, and when does a GPU help? We simulated water in 2D using smoothed particle hydrodynamics (SPH). Each particle uses nearby particles to estimate density and compute pressure and viscosity forces. We kept the fluid model the same and changed how the solver finds neighbors and where it runs.
+
+The clip shows one dam break. The dots are the simulated particles. The surface view draws the water from those same particle positions.
 
 ![Dam break switching from particle view to surface view](media/dam-break.gif)
+
+## What we found
+
+The CPU grid was faster than checking every particle pair at all five sizes. At 96 and 384 particles, the CPU grid also beat Metal. At 864 particles, Metal took the lead. At the largest size (3,456 particles), a step took **12.58 ms** with CPU all-pairs, **0.90 ms** with the CPU grid, and **0.16 ms** with the Metal grid. Metal was **5.66× faster than the CPU grid** at that size.
+
+![Time per simulation step for all three solvers across five particle counts](cpu/benchmark.svg)
+
+These are the recorded Apple M4 Pro results from November 30, with rendering off and viscosity at its original default of 0.001. The plotted quantity is wall-clock time per integration step. The stable timestep varies with resolution, so playback FPS and time to simulate a full second are different measurements. [Raw timings](metal/comparison.csv) · [Benchmark configuration and source hashes](metal/benchmark-run.json)
 
 ## Run
 
@@ -60,7 +71,7 @@ The same dam break at two viscosities, shown on the same simulation clock. The t
 
 ## Physics
 
-The updated solver includes:
+The solver uses:
 
 - A normalized 2D Wendland C2 kernel and its matching pressure gradient.
 - Symmetric pressure and viscosity forces, with calibrated particle mass.
@@ -121,20 +132,13 @@ at `.build/demo-preview.window.png`.
 ./scripts/benchmark.sh
 ```
 
-This rebuilds all three runners, measures them on this Mac, updates the CSVs,
-and regenerates `cpu/benchmark.svg`. It uses only the Python standard library.
-Current benchmark hardware, method, and source hashes are recorded in
-[metal/benchmark-run.json](metal/benchmark-run.json).
+This builds the CPU and Metal programs, runs the benchmark on your Mac, and regenerates the timing data and graph. Each point is the median of five trials. Each trial warms up for three steps and times the next ten. Grid timings include rebuilding the grid. Metal timings include submitting each step and waiting for it to finish.
 
-Each reported number is a median of five trial means, with three warm-up and ten
-timed steps. Grid construction is included. GPU timing includes submission and
-waiting after each step. Rendering is off. Timings are per integration step;
-the stable step duration varies with resolution, so these are not FPS or cost
-per simulated second.
+## Contributions
 
-The committed first-step fixtures and benchmark results were regenerated for
-the updated physics. See [CPU notes](cpu/README.md), [Metal notes](metal/README.md),
-and the [comparison](metal/comparison.csv).
+**Riya Duddalwar** implemented the initial C++ and Metal solvers, compared their outputs and timings, and graphed the results. She also added the viscosity control and recorded the README animations.
+
+**Jaitra Venkiteela** built the interactive Mac viewer, added the four scenes and surface renderer, and updated the SPH physics and validation suite across the CPU and Metal implementations.
 
 ## CLI
 
